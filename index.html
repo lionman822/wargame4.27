@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新野风云：汉末群英录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 核心色彩美学：Safari暖色调 */
+        :root {
+            --simba-green: #4c7a34;      /* 标志性野外绿 */
+            --simba-green-dark: #3a5e27;
+            --safari-sand: #F2E3C6;      /* 沙黄色 */
+            --safari-sand-light: #fdfaf5; /* 极浅的沙色/日志纸色 */
+            --earth-brown: #5c4033;      /* 泥土棕 */
+            --earth-brown-light: #8b5a2b;
+            --maasai-red: #cc292b;       /* 马赛红点缀 */
+        }
+
+        body {
+            /* 探险日志/沙地 纹理背景 */
+            background-color: var(--safari-sand);
+            background-image: radial-gradient(rgba(139, 90, 43, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--earth-brown);
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* 古典/日志标题字体 */
+        .font-serif-zh {
+            font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+        }
+
+        /* 探险卡片样式 */
+        .safari-card {
+            background-color: var(--safari-sand-light);
+            border: 1px solid rgba(139, 90, 43, 0.3);
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(92, 64, 51, 0.1), 0 2px 4px -1px rgba(92, 64, 51, 0.06);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .safari-card-header {
+            background: rgba(92, 64, 51, 0.05);
+            border-bottom: 2px solid var(--earth-brown-light);
+            padding: 1rem;
+            font-weight: bold;
+            font-size: 1.125rem;
+            border-radius: 0.75rem 0.75rem 0 0;
+            color: var(--earth-brown);
+        }
+
+        /* 按钮体系 */
+        .btn-action {
+            background-color: white;
+            border: 2px solid var(--earth-brown-light);
+            color: var(--earth-brown);
+            border-radius: 0.5rem;
+            padding: 0.875rem 1rem;
+            transition: all 0.2s ease;
+            font-weight: bold;
+            position: relative;
+            text-align: left;
+            box-shadow: 0 2px 0 var(--earth-brown-light);
+        }
+
+        .btn-action:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 0 var(--simba-green-dark);
+            border-color: var(--simba-green);
+            background-color: #f4f8f1;
+            color: var(--simba-green-dark);
+        }
+
+        .btn-action:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 0 0 transparent;
+        }
+
+        .btn-action:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #eee;
+            border-color: #ccc;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* 属性进度条 */
+        .stat-bar {
+            background-color: rgba(92, 64, 51, 0.1);
+            border-radius: 999px;
+            overflow: hidden;
+            height: 0.5rem;
+        }
+        .stat-fill {
+            height: 100%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--earth-brown-light); border-radius: 4px; border: 2px solid var(--safari-sand-light); }
+
+        /* 动画 */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up { animation: fadeUp 0.5s ease-out forwards; }
+
+        /* Toast 浮动提示 */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+        .toast-msg {
+            background: var(--earth-brown);
+            color: var(--safari-sand-light);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: slideDownFadeOut 3s forwards;
+            border-left: 4px solid var(--simba-green);
+        }
+        @keyframes slideDownFadeOut {
+            0% { opacity: 0; transform: translateY(-20px); }
+            15% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+    </style>
+</head>
+<body class="selection:bg-simba-dark selection:text-white">
+
+    <!-- Toast 容器 -->
+    <div id="toast-container"></div>
+
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 sm:p-6 flex flex-col">
+        
+        <!-- 头部 -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-6 pb-4 border-b-2 border-earth-brown-light/30">
+            <div class="text-center md:text-left mb-4 md:mb-0">
+                <h1 class="text-3xl md:text-5xl font-bold font-serif-zh tracking-widest text-earth">
+                    新野风云 <span class="text-xl md:text-2xl text-earth-light tracking-normal">汉末群英录</span>
+                </h1>
+                <p class="text-sm mt-2 px-3 py-1 bg-earth/10 inline-block rounded-full border border-earth/20 font-bold">第一章：新野潜龙期 (201-207)</p>
+            </div>
+            
+            <div id="time-display" class="hidden flex items-center bg-white/60 backdrop-blur rounded-xl p-3 shadow-sm border border-earth-light/20">
+                <div class="text-right pr-4 border-r-2 border-earth-light/30">
+                    <p class="text-xs text-earth-light font-bold mb-1">纪年</p>
+                    <p class="text-lg md:text-xl font-bold text-simba font-serif-zh" id="current-date">建安六年 正月</p>
+                </div>
+                <div class="pl-4 text-left">
+                    <p class="text-xs text-earth-light font-bold mb-1">身份</p>
+                    <p class="text-md font-bold text-earth" id="player-identity-show">未知</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- 创角屏幕 -->
+        <div id="start-screen" class="flex-grow flex flex-col items-center justify-center py-8 animate-fade-up">
+            <div class="max-w-3xl text-center space-y-4 mb-8">
+                <p class="text-xl leading-relaxed font-serif-zh font-medium">刘备兵败汝南，南投刘表，屯驻新野。<br>大时代的车轮已转动至此，你将以何种身份入局？</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 w-full max-w-5xl" id="identity-buttons">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+
+        <!-- 游戏主界面 (流式布局) -->
+        <div id="game-screen" class="hidden flex-grow flex flex-col lg:flex-row gap-6">
+            
+            <!-- 左侧：属性 -->
+            <aside class="w-full lg:w-72 flex flex-col gap-4 flex-shrink-0">
+                <div class="safari-card flex-grow">
+                    <div class="safari-card-header flex items-center gap-2 font-serif-zh text-lg">
+                        <span>📊</span> 角色与大势
+                    </div>
+                    <div class="p-4 space-y-5">
+                        <!-- 六维 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-earth-light mb-2 uppercase border-b border-earth/10 pb-1">能力数值</h3>
+                            <div class="grid grid-cols-2 gap-2 text-sm" id="player-stats"></div>
+                        </div>
+                        <!-- 大势 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-earth-light mb-2 uppercase border-b border-earth/10 pb-1">天下格局</h3>
+                            <div class="space-y-3 text-sm" id="faction-stats"></div>
+                        </div>
+                        <!-- 羁绊 -->
+                        <div>
+                            <h3 class="text-xs font-bold text-earth-light mb-2 uppercase border-b border-earth/10 pb-1">人际网络</h3>
+                            <div class="space-y-1 text-sm bg-black/5 p-2 rounded" id="relationships"></div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 中间：剧情 -->
+            <section class="w-full lg:flex-1 safari-card min-h-[400px]">
+                <div class="safari-card-header font-serif-zh text-xl text-center bg-earth text-safari-sand-light border-b-0 rounded-t-xl" style="background-color: var(--earth-brown);">
+                    <span id="story-title">新野初临</span>
+                </div>
+                
+                <div id="story-text" class="p-6 md:p-8 text-lg leading-loose text-earth flex-grow bg-white/40">
+                    <!-- 剧情文本 -->
+                </div>
+                
+                <div id="story-choices" class="p-4 md:p-6 bg-earth/5 border-t border-earth/10 flex flex-col gap-3">
+                    <!-- 选项 -->
+                </div>
+            </section>
+
+            <!-- 右侧：行动与日志 -->
+            <aside class="w-full lg:w-72 flex flex-col gap-4 flex-shrink-0">
+                <div class="safari-card">
+                    <div class="safari-card-header flex items-center gap-2 font-serif-zh text-lg">
+                        <span>🏕️</span> 日常行动
+                    </div>
+                    <div class="p-4 flex flex-col gap-3 bg-white/40" id="action-buttons">
+                        <button onclick="doAction('explore')" class="btn-action">探索新野 (市集/山林)</button>
+                        <button onclick="doAction('visit_camp')" class="btn-action">拜访名流 (军营/士族)</button>
+                        <button onclick="doAction('rest')" class="btn-action" style="border-color: #aaa;">休养生息 <span class="text-xs font-normal">(进入下月)</span></button>
+                    </div>
+                </div>
+
+                <div class="safari-card flex-grow min-h-[250px]">
+                    <div class="safari-card-header text-sm py-2">📝 探险轶事录</div>
+                    <div class="p-3 flex-grow bg-white/40 overflow-hidden relative">
+                        <div id="log-container" class="absolute inset-2 overflow-y-auto pr-2 space-y-2 text-sm text-earth/80">
+                            <!-- 日志 -->
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- 底部专属信息 (严格遵守指令) -->
+    <footer class="bg-earth text-safari-sand py-8 mt-8 border-t-8 border-maasai-red">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                <p class="font-bold text-xl text-simba mb-1" style="color: #9cdb9c;">发布：马拉野保学院</p>
+                <p class="font-bold text-lg mb-2">创始人：星巴 (Simba Qiang Zhuo)</p>
+                <p class="max-w-2xl text-sm leading-relaxed text-safari-sand/80">
+                    中国野生动物保护探险家，常驻肯尼亚马赛马拉。标志性装扮：safari牛仔帽、绿色户外服、红色马赛族披风。<br>
+                    致力于研究野生动物行为，化解人兽冲突，保护和恢复全球野生动物栖息地，连接全球华人参与非洲野保行动。
+                </p>
+            </div>
+            <div class="flex flex-col items-center md:items-end space-y-3">
+                <p class="font-bold tracking-widest text-white">关注我们</p>
+                <div class="flex flex-col gap-2">
+                    <span class="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/20">
+                        <span class="bg-[#ff2442] text-white text-xs px-2 py-0.5 rounded font-bold">小红书</span> 
+                        <span>星巴野保日记</span>
+                    </span>
+                    <span class="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/20">
+                        <span class="bg-[#07c160] text-white text-xs px-2 py-0.5 rounded font-bold">视频号</span> 
+                        <span>星巴野保探险家</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- 数据定义 ---
+        const IDENTITIES = {
+            'hunter': { icon: '🏹', name: '猎户', desc: '常年游走于山林，擅长追踪与弓箭。', stats: { wealth: 10, renown: 5, eloquence: 20, martial: 60, strategy: 20, benevolence: 30 } },
+            'merchant': { icon: '💰', name: '商人', desc: '走南闯北，家底殷实，八面玲珑。', stats: { wealth: 60, renown: 20, eloquence: 60, martial: 10, strategy: 40, benevolence: 30 } },
+            'farmer': { icon: '🌾', name: '农民', desc: '新野本地人，深受战乱之苦，老实本分。', stats: { wealth: 5, renown: 5, eloquence: 15, martial: 30, strategy: 10, benevolence: 50 } },
+            'scholar': { icon: '📜', name: '书生', desc: '腹有诗书，关注天下大势。', stats: { wealth: 20, renown: 30, eloquence: 50, martial: 5, strategy: 60, benevolence: 40 } },
+            'ranger': { icon: '⚔️', name: '游侠', desc: '行侠仗义，结交三教九流。', stats: { wealth: 15, renown: 25, eloquence: 30, martial: 65, strategy: 25, benevolence: 45 } }
+        };
+
+        let state = {
+            year: 201, month: 1, actionsTaken: 0, activeEvent: null, flags: {},
+            player: { identity: '', identityName: '', wealth: 0, renown: 0, eloquence: 0, martial: 0, strategy: 0, benevolence: 0 },
+            world: { xinyeMorale: 50, jingzhouApproval: 30, caoAlertness: 10, dragonClues: 0 },
+            relations: { liubei: 0, guanyu: 0, zhaoyun: 0, simahui: 0, xushu: 0, zhugeliang: 0 }
+        };
+
+        // --- 完整游戏事件库 ---
+        const EVENT_DB = {
+            'intro': {
+                title: '初到新野',
+                text: '建安六年，刘备兵败来到新野。小小的县城突然涌入数千兵马，打破了原有的宁静。这天下大势，终究是波及到了这里。',
+                choices: [{ text: '开始我的乱世之旅', action: () => closeEvent() }]
+            },
+            // 第一阶段
+            'main_1_refugee': {
+                title: '流民之粮 (主线)',
+                text: '新野城外聚集大量流民。粮价上涨，豪强囤粮，刘备军也粮草不足。街头巷尾皆是饿殍。',
+                choices: [
+                    { text: '说服粮商降价 (口才≥45 或 商人)', condition: () => state.player.eloquence >= 45 || state.player.identity === 'merchant', action: () => { updateState({world: {xinyeMorale: 8}, player: {wealth: 5}}); log("说服粮商降价放粮，百姓感激。"); closeEvent(); } },
+                    { text: '请求刘备开仓 (刘备好感≥10 或 仁德≥50)', condition: () => state.relations.liubei >= 10 || state.player.benevolence >= 50, action: () => { updateState({relations: {liubei: 8}, world: {xinyeMorale: 10}}); log("刘备开军粮赈灾，深得民心。"); closeEvent(); } },
+                    { text: '夜盗豪强粮仓 (武勇≥55 或 游侠)', condition: () => state.player.martial >= 55 || state.player.identity === 'ranger', action: () => { updateState({world: {xinyeMorale: 12}, player: {wealth: 10, renown: 5}}); log("你夜盗粮食散发流民，名声大噪。"); closeEvent(); } },
+                    { text: '倒卖粮食赚钱', condition: () => true, action: () => { updateState({player: {wealth: 20, benevolence: -10}, world: {xinyeMorale: -8}}); log("你大赚一笔，但遭到乡里唾骂。"); closeEvent(); } }
+                ]
+            },
+            'main_2_ambush': {
+                title: '山道伏影 (主线)',
+                text: '你前往新野北部，发现树林间有曹军斥候在此刺探情报。',
+                choices: [
+                    { text: '独自追踪 (武勇≥45 或 猎户)', condition: () => state.player.martial >= 45 || state.player.identity === 'hunter', action: () => { updateState({relations: {zhaoyun: 8}, world: {caoAlertness: 2}}); log("绘制路线图交给赵云，立下功劳。"); closeEvent(); } },
+                    { text: '报告军营', condition: () => true, action: () => { updateState({relations: {liubei: 2}, player: {renown: 2}}); log("军营接到报告，加强了防备。"); closeEvent(); } },
+                    { text: '设伏捕获 (武勇或谋略≥50)', condition: () => state.player.martial >= 50 || state.player.strategy >= 50, action: () => { updateState({world: {caoAlertness: 5}, player: {renown: 10}}); log("生擒斥候，但曹操方面加强了警戒。"); closeEvent(); } }
+                ]
+            },
+            // 第二阶段
+            'main_3_xiangyang': {
+                title: '襄阳名士会 (主线)',
+                text: '你来到荆州治所襄阳，正值名士雅集，司马徽、蔡瑁等人皆在。谈及新野刘备，众人问你看法。',
+                choices: [
+                    { text: '称赞刘备仁德', condition: () => true, action: () => { updateState({relations: {liubei: 5}, world: {jingzhouApproval: -5}}); log("力挺刘备，得罪了蔡氏一党。"); closeEvent(); } },
+                    { text: '主张荆州自保', condition: () => true, action: () => { updateState({world: {jingzhouApproval: 5}}); log("赞同刘表守成，荆州士族认可你。"); closeEvent(); } },
+                    { text: '笑言天下在于卧龙凤雏 (谋略≥40 或 书生)', condition: () => state.player.strategy >= 40 || state.player.identity === 'scholar', action: () => { updateState({relations: {simahui: 8}, world: {dragonClues: 1}}); log("司马徽抚掌大笑，对你刮目相看。"); closeEvent(); } }
+                ]
+            },
+            // 第三阶段：水镜三问 (连续事件)
+            'shuijing_q1': {
+                title: '水镜评天下：一问',
+                text: '司马徽邀你品茶，突然发问：“小友，你观北方曹孟德，为何能扫平群雄，势大难挡？”',
+                choices: [
+                    { text: '因其挟天子以令诸侯', action: () => { updateState({player: {strategy: 2}}); triggerEvent('shuijing_q2'); } },
+                    { text: '因其重用人才且屯田强兵 (最佳)', action: () => { updateState({player: {strategy: 5}, relations: {simahui: 5}}); showToast("司马徽微微点头"); triggerEvent('shuijing_q2'); } }
+                ]
+            },
+            'shuijing_q2': {
+                title: '水镜评天下：二问',
+                text: '“善。”司马徽再问：“那寄寓在此的刘玄德，素有仁义之名，关张皆万人敌，为何至今半生飘零？”',
+                choices: [
+                    { text: '缺地盘、缺粮草', action: () => { updateState({player: {strategy: 2}}); triggerEvent('shuijing_q3'); } },
+                    { text: '缺运筹帷幄之奇才 (最佳)', action: () => { updateState({player: {strategy: 5}, relations: {simahui: 5}, world: {dragonClues: 1}}); showToast("获得卧龙线索"); triggerEvent('shuijing_q3'); } }
+                ]
+            },
+            'shuijing_q3': {
+                title: '水镜评天下：三问',
+                text: '“一语中的！”司马徽大笑，“最后一问，荆州四战之地，若要破局，当结交何方？”',
+                choices: [
+                    { text: '北降曹操', action: () => { log("司马徽摇头不语。"); closeEvent(); } },
+                    { text: '东联孙吴，西取益州 (最佳)', action: () => { updateState({relations: {simahui: 10}, world: {dragonClues: 1}}); log("司马徽惊叹：‘此乃龙凤之略！隆中有一异人，你可寻之！’"); closeEvent(); } }
+                ]
+            },
+            // 第四阶段：徐庶
+            'xushu_arrive': {
+                title: '单福入新野',
+                text: '街市上出现一位高唱狂歌的儒生，化名“单福”。他四处打探新野军情。',
+                choices: [
+                    { text: '向刘备大力推荐此人', action: () => { updateState({relations: {xushu: 10, liubei: 5}}); log("单福(徐庶)大受重用，新野军势大振。"); closeEvent(); } },
+                    { text: '与之结交痛饮 (仁德/酒量)', action: () => { updateState({relations: {xushu: 15}}); log("你与徐庶结为知己。"); closeEvent(); } }
+                ]
+            },
+            'xushu_leave': {
+                title: '徐母之信',
+                text: '曹军送来一封署名徐庶母亲的家书，令其速去许都。徐庶方寸大乱，辞别刘备。',
+                choices: [
+                    { text: '强行拦截信使，证明是伪造 (谋略≥50)', condition: () => state.player.strategy >= 50, action: () => { updateState({relations: {xushu: 20, liubei: 10}, world: {caoAlertness: 10}}); log("你识破了程昱的伪信，徐庶大呼惭愧，留在新野！"); closeEvent(); } },
+                    { text: '尊重徐庶，洒泪送别', action: () => { updateState({relations: {liubei: 5}, world: {dragonClues: 1}}); log("徐庶临行前，推荐了隆中诸葛亮！"); closeEvent(); } }
+                ]
+            },
+            // 第五阶段：隆中
+            'longzhong_visit': {
+                title: '隆中寻访',
+                text: '历经数年，你终于随刘备踏雪来到了隆中深处。柴门半掩，书童言先生正在睡觉。',
+                choices: [
+                    { text: '强行唤醒', action: () => { log("你鲁莽行事，卧龙不悦，未能深谈。"); state.flags.ending = 'bad'; closeEvent(); } },
+                    { text: '随刘备阶下侍立等候', action: () => { updateState({relations: {liubei: 10}}); triggerEvent('zhuge_q1'); } }
+                ]
+            },
+            'zhuge_q1': {
+                title: '草庐对：首问',
+                text: '诸葛亮翻身醒来，见你与刘备，摇扇笑问：“天下大势已定，曹操不可争胜。皇叔欲成霸业，根本何在？”',
+                choices: [
+                    { text: '荆州', action: () => { updateState({relations: {zhuge: 2}}); triggerEvent('zhuge_q2'); } },
+                    { text: '跨有荆益，保其岩阻 (最佳)', action: () => { updateState({relations: {zhugeliang: 10}, player: {renown: 10}}); showToast("孔明眼中异彩连连"); triggerEvent('zhuge_q2'); } }
+                ]
+            },
+            'zhuge_q2': {
+                title: '草庐对：定局',
+                text: '“将军既有此志，亮愿效犬马之劳！”孔明拜倒。\n\n【第一章 终】\n新野潜龙出渊，赤壁风暴即将到来！',
+                choices: [
+                    { text: '查看结局统计', action: () => { showEnding(); } }
+                ]
+            }
+        };
+
+        // --- 核心逻辑 ---
+
+        function init() {
+            const container = document.getElementById('identity-buttons');
+            for (const [id, data] of Object.entries(IDENTITIES)) {
+                container.innerHTML += `
+                    <button onclick="startGame('${id}')" class="btn-action flex flex-col items-start gap-2 h-full">
+                        <div class="flex items-center gap-2 text-xl text-simba">
+                            <span>${data.icon}</span> <span class="font-serif-zh tracking-widest">${data.name}</span>
+                        </div>
+                        <p class="text-sm text-earth/70 font-normal mt-1">${data.desc}</p>
+                    </button>
+                `;
+            }
+        }
+
+        function startGame(id) {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('time-display').classList.remove('hidden');
+            
+            state.player.identity = id;
+            state.player.identityName = IDENTITIES[id].name;
+            Object.assign(state.player, IDENTITIES[id].stats);
+            
+            showToast(`已选择：${IDENTITIES[id].name}`);
+            updateUI();
+            triggerEvent('intro');
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast-msg';
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function updateState(changes) {
+            let notices = [];
+            if (changes.player) {
+                for (let k in changes.player) { state.player[k] += changes.player[k]; notices.push(`${changes.player[k]>0?'+':''}${changes.player[k]} 属性`); }
+            }
+            if (changes.world) {
+                for (let k in changes.world) { state.world[k] += changes.world[k]; }
+            }
+            if (changes.relations) {
+                for (let k in changes.relations) { state.relations[k] += changes.relations[k]; notices.push(`${changes.relations[k]>0?'+':''}${changes.relations[k]} 羁绊`); }
+            }
+            if(notices.length > 0) showToast(notices.join(" / "));
+        }
+
+        function updateUI() {
+            const months = ['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
+            const yearStr = `建安${state.year-195}年`;
+            document.getElementById('current-date').innerText = `${yearStr} ${months[state.month-1]}`;
+            document.getElementById('player-identity-show').innerText = state.player.identityName;
+
+            const p = state.player;
+            const renderStat = (n, v, color) => `<div class="flex justify-between items-center bg-white/50 px-2 py-1.5 rounded border border-earth/5"><span>${n}</span><span class="font-bold text-${color}-700">${v}</span></div>`;
+            document.getElementById('player-stats').innerHTML = `
+                ${renderStat('💰 财富', p.wealth, 'yellow')}
+                ${renderStat('🌟 名望', p.renown, 'blue')}
+                ${renderStat('⚔️ 武勇', p.martial, 'red')}
+                ${renderStat('📜 谋略', p.strategy, 'purple')}
+                ${renderStat('🗣️ 口才', p.eloquence, 'green')}
+                ${renderStat('🤝 仁德', p.benevolence, 'green')}
+            `;
+
+            const w = state.world;
+            const renderBar = (n, v, max, c) => `
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1"><span>${n}</span><span>${v}/${max}</span></div>
+                    <div class="stat-bar"><div class="stat-fill bg-${c}-500" style="width: ${Math.min(100, (v/max)*100)}%"></div></div>
+                </div>`;
+            document.getElementById('faction-stats').innerHTML = `
+                ${renderBar('新野民心', w.xinyeMorale, 100, 'simba')}
+                ${renderBar('士族认可', w.jingzhouApproval, 100, 'blue')}
+                ${renderBar('曹操警戒', w.caoAlertness, 100, 'red')}
+                <div class="mt-2 text-purple-700 font-bold bg-purple-100/50 p-2 rounded text-center border border-purple-200">🐉 卧龙线索: ${w.dragonClues}/3</div>
+            `;
+
+            const r = state.relations;
+            let rels = '';
+            if(r.liubei) rels += `<div class="flex justify-between"><span>👑 刘备</span><span class="font-bold text-simba">+${r.liubei}</span></div>`;
+            if(r.simahui) rels += `<div class="flex justify-between"><span>👓 司马徽</span><span class="font-bold text-simba">+${r.simahui}</span></div>`;
+            if(r.xushu) rels += `<div class="flex justify-between"><span>🍷 徐庶</span><span class="font-bold text-simba">+${r.xushu}</span></div>`;
+            if(r.zhugeliang) rels += `<div class="flex justify-between"><span>🪭 诸葛亮</span><span class="font-bold text-purple-600">+${r.zhugeliang}</span></div>`;
+            document.getElementById('relationships').innerHTML = rels || '<div class="text-center text-gray-500 py-1">暂无深交</div>';
+
+            const btns = document.querySelectorAll('#action-buttons button');
+            btns.forEach(b => b.disabled = state.activeEvent !== null);
+        }
+
+        function log(msg) {
+            const months = ['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
+            const div = document.createElement('div');
+            div.className = 'animate-fade-up border-l-2 border-simba pl-2 mb-2 bg-earth/5 p-1 rounded-r';
+            div.innerHTML = `<span class="text-xs font-bold text-simba">[${months[state.month-1]}]</span> ${msg}`;
+            document.getElementById('log-container').prepend(div);
+        }
+
+        function triggerEvent(id) {
+            state.activeEvent = id;
+            const ev = EVENT_DB[id];
+            document.getElementById('story-title').innerText = ev.title;
+            document.getElementById('story-text').innerHTML = `<div class="animate-fade-up">${ev.text.replace(/\n/g, '<br>')}</div>`;
+            
+            const box = document.getElementById('story-choices');
+            box.innerHTML = '';
+            ev.choices.forEach(c => {
+                const avail = !c.condition || c.condition();
+                const btn = document.createElement('button');
+                btn.className = `btn-action animate-fade-up w-full text-left font-bold ${avail?'':'grayscale opacity-50'}`;
+                btn.innerText = c.text;
+                if(avail) btn.onclick = c.action;
+                else btn.disabled = true;
+                box.appendChild(btn);
+            });
+            updateUI();
+        }
+
+        function closeEvent() {
+            state.activeEvent = null;
+            document.getElementById('story-title').innerText = '新野日常';
+            document.getElementById('story-text').innerHTML = `<div class="flex flex-col items-center justify-center h-full text-earth/50 animate-fade-up"><span class="text-4xl mb-2">🍵</span><p class="font-serif-zh text-xl">城中暂无风波</p></div>`;
+            document.getElementById('story-choices').innerHTML = '';
+            checkMainQuests();
+            updateUI();
+        }
+
+        function doAction(type) {
+            if(state.activeEvent) return;
+            state.actionsTaken++;
+            
+            if(type === 'explore') {
+                const evts = ["帮老农除草，民心微升。", "市集听到流言。", "巡视城防，略有所悟。"];
+                log(evts[Math.floor(Math.random()*evts.length)]);
+                updateState({world:{xinyeMorale:1}});
+            } else if(type === 'visit_camp') {
+                log("拜访名流，增长了见识。");
+                updateState({player:{renown:1}});
+            } else {
+                log("闭门修养，研读兵书。");
+                updateState({player:{strategy:1, martial:1}});
+            }
+            advanceTime();
+        }
+
+        function advanceTime() {
+            state.month++;
+            if(state.month > 12) { state.month = 1; state.year++; }
+            updateUI();
+            checkMainQuests();
+        }
+
+        // --- 完整主线进度控制 ---
+        function checkMainQuests() {
+            if(state.activeEvent) return;
+            const f = state.flags;
+
+            if(!f.q1 && state.year === 201 && state.month >= 2) { f.q1=true; return triggerEvent('main_1_refugee'); }
+            if(!f.q2 && f.q1 && state.actionsTaken >= 3) { f.q2=true; return triggerEvent('main_2_ambush'); }
+            if(!f.q3 && f.q2 && state.player.renown >= 20) { f.q3=true; return triggerEvent('main_3_xiangyang'); }
+            
+            // 水镜三问 (年份>=203 或 司马徽好感高)
+            if(!f.q4 && f.q3 && (state.year >= 203 || state.relations.simahui >= 5)) { f.q4=true; return triggerEvent('shuijing_q1'); }
+            
+            // 徐庶入新野 (年份>=204)
+            if(!f.q5 && f.q4 && state.year >= 204) { f.q5=true; return triggerEvent('xushu_arrive'); }
+            
+            // 徐母之信 (年份>=205)
+            if(!f.q6 && f.q5 && state.year >= 205) { f.q6=true; return triggerEvent('xushu_leave'); }
+            
+            // 隆中对 (收集了线索 或 年份到达207)
+            if(!f.q7 && f.q6 && (state.world.dragonClues >= 2 || state.year >= 207)) { f.q7=true; return triggerEvent('longzhong_visit'); }
+        }
+
+        function showEnding() {
+            document.getElementById('story-title').innerText = '本卷终';
+            const res = state.relations.zhugeliang >= 10 ? '【卧龙出山】历史如期流转，你成为了刘备集团不可或缺的重臣！' : '【默默无闻】你见证了历史，却未能改变什么。';
+            document.getElementById('story-text').innerHTML = `<h2 class="text-3xl font-bold font-serif-zh text-simba mb-4">游戏结算</h2><p>${res}</p><p class="mt-4">最终名望：${state.player.renown}</p>`;
+            document.getElementById('story-choices').innerHTML = '<button onclick="location.reload()" class="btn-action">再历乱世</button>';
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
